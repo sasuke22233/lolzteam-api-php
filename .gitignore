@@ -1,0 +1,14 @@
+/vendor/
+composer.phar
+.idea/
+.vscode/
+.phpunit.result.cache
+
+/bin/openapi-generator-cli.jar
+/bin/Market.json
+/bin/Forum.json
+
+/src/Market/test/
+/src/Market/docs/
+/src/Forum/test/
+/src/Forum/docs/

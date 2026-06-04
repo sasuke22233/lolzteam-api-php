@@ -1,0 +1,38 @@
+{
+    "name": "sasuke22233/lolzteam-api-php",
+    "description": "PHP API client for Lolzteam Forum and Market (generated from OpenAPI)",
+    "type": "library",
+    "license": "MIT",
+    "version": "1.0.0",
+    "keywords": ["lolzteam", "lzt", "market", "forum", "openapi", "zelenka"],
+    "homepage": "https://github.com/sasuke22233/lolzteam-api-php",
+    "support": {
+        "issues": "https://github.com/sasuke22233/lolzteam-api-php/issues",
+        "source": "https://github.com/sasuke22233/lolzteam-api-php"
+    },
+    "require": {
+        "php": ">=8.1",
+        "ext-json": "*",
+        "guzzlehttp/guzzle": "^7.5",
+        "caseyamcl/guzzle_retry_middleware": "^2.8"
+    },
+    "autoload": {
+        "psr-4": {
+            "Lolzteam\\Core\\": "src/Core/",
+            "Lolzteam\\Market\\": ["src/Market/lib/", "src/Market/"],
+            "Lolzteam\\Forum\\": ["src/Forum/lib/", "src/Forum/"]
+        }
+    },
+    "scripts": {
+        "generate": "php bin/generate.php",
+        "smoke": "php bin/smoke-test.php",
+        "validate": "composer validate --strict"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "php-http/discovery": true
+        }
+    },
+    "minimum-stability": "stable"
+}
