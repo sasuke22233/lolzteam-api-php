@@ -84,10 +84,94 @@ foreach ($schemas as $name => $sources) {
 
     cleanupGeneratorArtifacts($outputDir);
 
+    echo "Fixing parameter conflicts in {$name} API...\n";
+    $fixed = fixParameterConflicts($outputDir);
+    echo "Fixed {$fixed} method(s) with duplicate parameter names.\n\n";
+
     echo "{$name} API successfully generated.\n\n";
 }
 
 echo "All APIs generated successfully.\n";
+
+/**
+ * Fixes duplicate parameter names in generated API files.
+ *
+ * OpenAPI Generator adds `string $contentType = self::contentTypes['method'][0]`
+ * as the last parameter of every method, but if the API spec also has a parameter
+ * named `contentType`, this causes a PHP Fatal error.
+ *
+ * This function renames the generator-added HTTP header param to $httpContentType.
+ */
+function fixParameterConflicts(string $outputDir): int
+{
+    $apiDir = $outputDir . '/lib/Api';
+    if (!is_dir($apiDir)) {
+        return 0;
+    }
+
+    $totalFixed = 0;
+
+    foreach (glob($apiDir . '/*.php') ?: [] as $file) {
+        $content = file_get_contents($file);
+        $original = $content;
+        $fileFixed = 0;
+
+
+        $content = preg_replace_callback(
+            // Захватываем сигнатуру функции (до открывающей скобки тела)
+            '/([ \t]*public function (\w+)\s*\()([^)]+)(\)\s*\n\s*\{)(.*?)(\n[ \t]*\})/s',
+            function (array $m) use (&$fileFixed): string {
+                [, $funcPrefix, $funcName, $params, $openBrace, $body, $closeBrace] = $m;
+
+                if (substr_count($params, '$contentType') <= 1) {
+                    return $m[0];
+                }
+
+                $generatorParamPattern = 'string $contentType = self::contentTypes';
+                $lastPos = strrpos($params, $generatorParamPattern);
+
+                if ($lastPos === false) {
+                    return $m[0];
+                }
+
+                $params = substr($params, 0, $lastPos)
+                    . 'string $httpContentType = self::contentTypes'
+                    . substr($params, $lastPos + strlen($generatorParamPattern));
+
+                $withHttpInfoCall = $funcName . 'WithHttpInfo';
+                if (str_contains($body, $withHttpInfoCall)) {
+                    $body = preg_replace_callback(
+                        '/(' . preg_quote($withHttpInfoCall, '/') . '\s*\()([^)]+)(\))/',
+                        function (array $cm): string {
+                            $callArgs = $cm[2];
+                            $lastArgPos = strrpos($callArgs, '$contentType');
+                            if ($lastArgPos === false) {
+                                return $cm[0];
+                            }
+                            $callArgs = substr($callArgs, 0, $lastArgPos)
+                                . '$httpContentType'
+                                . substr($callArgs, $lastArgPos + strlen('$contentType'));
+                            return $cm[1] . $callArgs . $cm[3];
+                        },
+                        $body
+                    );
+                }
+
+                $fileFixed++;
+                return $funcPrefix . $params . $openBrace . $body . $closeBrace;
+            },
+            $content
+        );
+
+        if ($content !== $original) {
+            file_put_contents($file, $content);
+            $totalFixed += $fileFixed;
+            echo "  Fixed " . basename($file) . " ({$fileFixed} method(s))\n";
+        }
+    }
+
+    return $totalFixed;
+}
 
 /**
  * @param array{local: string, remote: string} $sources
