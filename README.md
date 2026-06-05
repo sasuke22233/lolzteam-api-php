@@ -67,23 +67,6 @@ composer run generate
 
 Requires **Java 11+** and **PHP 8.1+**.
 
-## Smoke test
-
-```bash
-composer install
-composer run smoke
-# With token:
-set LZT_TOKEN=your_token   # Windows
-export LZT_TOKEN=your_token # Linux/macOS
-composer run smoke
-```
-
-## Packagist
-
-1. Submit `https://github.com/sasuke22233/lolzteam-api-php` on [packagist.org](https://packagist.org/).
-2. Add GitHub secrets: `PACKAGIST_USERNAME`, `PACKAGIST_TOKEN`.
-3. Create a GitHub Release — workflow updates Packagist automatically.
-
 ## License
 
 MIT — see [LICENSE](LICENSE).
